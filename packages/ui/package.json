@@ -1,0 +1,14 @@
+{
+  "name": "@educollab/ui",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "peerDependencies": {
+    "vue": "^3.3.9"
+  },
+  "devDependencies": {
+    "typescript": "^5.2.2"
+  }
+}
+

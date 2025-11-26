@@ -1,0 +1,235 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String          @id @default(cuid())
+  email          String          @unique
+  passwordHash   String
+  firstName      String
+  lastName       String
+  role           Role            @default(STUDENT)
+  refreshTokens  RefreshToken[]
+  projects       Project[]
+  comments       Comment[]
+  ratings        Rating[]
+  ownedTeams     Team[]          @relation("UserOwnedTeams")
+  teamMemberships TeamMember[]   @relation("UserTeamMemberships")
+  progressEntries ProgressEntry[]
+  messages       Message[]
+  activities     Activity[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
+
+enum Role {
+  STUDENT
+  MENTOR
+  TEACHER
+  ADMIN
+}
+
+enum ProjectStatus {
+  ACTIVE
+  INACTIVE
+  COMPLETED
+}
+
+model RefreshToken {
+  id         String   @id @default(cuid())
+  tokenHash  String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  revokedAt  DateTime?
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId])
+}
+
+model Project {
+  id          String        @id @default(cuid())
+  name        String
+  description String?
+  status      ProjectStatus @default(ACTIVE)
+  tags        Json          @default("[]")
+  ownerId     String
+  owner       User          @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  teamId      String?
+  team        Team?         @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  comments    Comment[]
+  ratings     Rating[]
+  milestones  Milestone[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@map("projects")
+}
+
+model Comment {
+  id        String   @id @default(cuid())
+  content   String
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("comments")
+}
+
+model Rating {
+  id        String   @id @default(cuid())
+  rating    Int      // 1-5 scale
+  review    String?
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([projectId, userId]) // One rating per user per project
+  @@map("ratings")
+}
+
+model Team {
+  id          String       @id @default(cuid())
+  name        String
+  description String?
+  visibility  TeamVisibility @default(PRIVATE)
+  ownerId     String
+  owner       User         @relation("UserOwnedTeams", fields: [ownerId], references: [id], onDelete: Cascade)
+  members     TeamMember[]
+  projects    Project[]
+  messages    Message[]
+  activities  Activity[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@map("teams")
+}
+
+model TeamMember {
+  id         String            @id @default(cuid())
+  teamId     String
+  team       Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  userId     String?
+  user       User?             @relation("UserTeamMemberships", fields: [userId], references: [id], onDelete: Cascade)
+  email      String?
+  role       TeamRole          @default(MEMBER)
+  status     MembershipStatus  @default(ACTIVE)
+  invitedAt  DateTime?
+  joinedAt   DateTime?
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+
+  @@unique([teamId, userId])
+  @@unique([teamId, email])
+  @@map("team_members")
+}
+
+enum TeamRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+enum MembershipStatus {
+  ACTIVE
+  INVITED
+  PENDING
+}
+
+enum TeamVisibility {
+  PUBLIC
+  PRIVATE
+}
+
+enum ActivityType {
+  TEAM_CREATED
+  MEMBER_JOINED
+  MEMBER_INVITED
+  MESSAGE_SENT
+  PROJECT_CREATED
+  PROJECT_UPDATED
+  MILESTONE_CREATED
+  MILESTONE_UPDATED
+  PROGRESS_UPDATED
+}
+
+enum MilestoneStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  OVERDUE
+}
+
+enum ProgressStatus {
+  STARTED
+  UPDATED
+  COMPLETED
+}
+
+model Milestone {
+  id            String           @id @default(cuid())
+  projectId     String
+  project       Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name          String
+  description   String?
+  dueDate       DateTime?
+  status        MilestoneStatus  @default(PENDING)
+  progressEntries ProgressEntry[]
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@map("milestones")
+}
+
+model ProgressEntry {
+  id          String         @id @default(cuid())
+  milestoneId String
+  milestone   Milestone      @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  description String
+  progress    Int?           // 0-100 percentage
+  status      ProgressStatus?
+  createdAt   DateTime       @default(now())
+
+  @@map("progress_entries")
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  content   String
+  teamId    String
+  team      Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("messages")
+}
+
+model Activity {
+  id          String      @id @default(cuid())
+  teamId      String
+  team        Team        @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  type        ActivityType
+  description String
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  metadata    Json        @default("{}")
+  createdAt   DateTime    @default(now())
+
+  @@map("activities")
+}
+

@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE `teams` ADD COLUMN `visibility` ENUM('PUBLIC', 'PRIVATE') NOT NULL DEFAULT 'PRIVATE';

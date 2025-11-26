@@ -1,0 +1,12 @@
+{
+  "name": "@educollab/api-types",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "devDependencies": {
+    "openapi-typescript": "^6.7.2",
+    "typescript": "^5.2.2"
+  }
+}
+
